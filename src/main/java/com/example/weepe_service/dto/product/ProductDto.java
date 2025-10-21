@@ -20,7 +20,7 @@ public class ProductDto {
     private String slug;
     private ProductCategoryDto categoryDto;
     private String sku;
-    private String styeCode;
+    private String styleCode;
     private String colorway;
     private LocalDate releaseDate;
     private String description;

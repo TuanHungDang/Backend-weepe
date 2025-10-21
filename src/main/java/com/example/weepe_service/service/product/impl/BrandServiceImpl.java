@@ -1,6 +1,7 @@
 package com.example.weepe_service.service.product.impl;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,6 +15,7 @@ import com.example.weepe_service.service.CloudinaryService;
 import com.example.weepe_service.service.product.BrandService;
 
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityNotFoundException; // Dùng exception chuẩn hoặc custom
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -53,5 +55,38 @@ public class BrandServiceImpl implements BrandService {
         Brand savedEntity = brandRepository.save(entity); 
         
         return brandMapper.toDto(savedEntity); 
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public BrandDto updateBrand(UUID BrandId ,MultipartFile logoFile, BrandDto brandDto) throws Exception {
+        Brand existingBrand = brandRepository.findById(BrandId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy thương hiệu với ID: " + BrandId));
+
+        if (logoFile != null && !logoFile.isEmpty()) {
+            String oldLogoUrl = existingBrand.getLogoUrl();
+
+            String newLogoUrl;
+            try {
+                newLogoUrl = cloudinaryService.logoBrand(logoFile);
+            } catch (Exception e) {
+                log.error("Upload logo mới lên Cloudinary thất bại: {}", e.getMessage(), e);
+                throw new UploadFailedException("Upload logo mới thất bại, vui lòng thử lại sau.", e);
+            }
+            
+            existingBrand.setLogoUrl(newLogoUrl);
+
+            if (oldLogoUrl != null && !oldLogoUrl.isEmpty()) {
+                try {
+                    cloudinaryService.deleteImageByUrl(oldLogoUrl); 
+                } catch (Exception e) {
+                    log.warn("Không thể xóa logo cũ trên Cloudinary. URL: {}. Lỗi: {}", oldLogoUrl, e.getMessage());
+                }
+            }
+        }
+        // Sử dụng mapper để cập nhật các trường từ DTO
+        brandMapper.updateEntityFromDto(brandDto, existingBrand);
+        Brand updatedBrand = brandRepository.save(existingBrand);
+        return brandMapper.toDto(updatedBrand);
     }
 }
