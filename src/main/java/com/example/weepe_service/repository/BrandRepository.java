@@ -9,6 +9,6 @@ import com.example.weepe_service.entity.product.Brand;
 
 public interface BrandRepository extends JpaRepository<Brand, UUID> {
     Optional<Brand> findByid(UUID id);
-
+    
 
 }
